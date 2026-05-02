@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pokémon Champions ダメージ計算 PRO</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#f0f6fc;--muted:#9ba7b4;--green:#4ade80;--yellow:#facc15;--red:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0d1117,#090c10);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+.app{max-width:980px;margin:auto;padding:16px}
+.badge{display:inline-block;background:#233047;color:#dbeafe;border:1px solid #334155;border-radius:999px;padding:6px 10px;font-weight:900;font-size:13px}
+h1{font-size:30px;margin:12px 0 8px;line-height:1.15}
+h2{font-size:20px;margin:0 0 8px}
+p{color:var(--muted);line-height:1.65}
+.card{background:rgba(22,27,34,.98);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.24)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+label{display:grid;gap:7px;font-weight:900;color:#dce5f1}
+input,select{width:100%;border:1px solid #384253;background:#0d1117;color:#fff;border-radius:15px;padding:13px;font-size:16px}
+label span{color:var(--muted);font-size:13px;font-weight:600;line-height:1.45}
+button{border:none;border-radius:999px;padding:13px 16px;font-weight:1000;font-size:15px;cursor:pointer}
+.primary{width:100%;background:#f8fafc;color:#0f172a;font-size:18px;margin-top:14px}
+.secondary{background:#263244;color:#eef2ff}.danger{background:#4a2028;color:#ffd7df}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.result{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;border:1px solid var(--line);background:#0d1117}
+.signal{width:68px;height:68px;display:grid;place-items:center;border-radius:18px;font-size:34px;background:#222b38}
+.result.green .signal{background:rgba(74,222,128,.18);color:var(--green)}
+.result.yellow .signal{background:rgba(250,204,21,.18);color:var(--yellow)}
+.result.red .signal{background:rgba(251,113,133,.18);color:var(--red)}
+.result.neutral .signal{background:#222b38;color:#cbd5e1}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.metric{background:#0f1722;border:1px solid #263244;border-radius:16px;padding:12px}
+.metric b{display:block;font-size:24px;margin-top:4px}.metric span{font-size:13px;color:var(--muted);font-weight:800}
+.item{padding:12px;border-radius:14px;background:#0f1722;border:1px solid #263244;line-height:1.55}
+.advice{display:grid;gap:10px;margin:14px 0}
+.bar{height:18px;background:#263244;border-radius:999px;overflow:hidden;margin-top:8px}
+.fill{height:100%;background:#f8fafc;border-radius:999px}
+.historyItem{border-top:1px solid #30363d;padding:13px 0}
+.tag{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:900;margin-right:6px}
+.tag.green{background:rgba(74,222,128,.16);color:#4ade80}.tag.yellow{background:rgba(250,204,21,.16);color:#facc15}.tag.red{background:rgba(251,113,133,.16);color:#fb7185}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+@media(max-width:760px){.grid,.metrics{grid-template-columns:1fr}h1{font-size:26px}.result{align-items:flex-start}.signal{width:58px;height:58px;font-size:29px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+<div class="badge">Pokémon Champions仕様 / IVなし / 育成ポイント式</div>
+<h1>Pokémon Champions ダメージ計算 PRO</h1>
+<p>個体値なし・従来EV252なし。チャンピオンズ用の育成ポイント0〜66を直接入力して計算する版。</p>
+</header>
+
+<section class="card">
+<h2>1. 攻撃側</h2>
+<div class="grid">
+<label>形式<select id="format"><option value="single">シングル</option><option value="double">ダブル</option></select></label>
+<label>レベル<input id="level" type="number" value="50"></label>
+<label>攻撃側名<input id="atkName" placeholder="例：メガルカリオ"></label>
+
+<label>攻撃側タイプ1<select id="atkType1"></select></label>
+<label>攻撃側タイプ2<select id="atkType2"></select></label>
+<label>メガ進化<select id="mega"><option value="normal">通常</option><option value="mega">メガ後の種族値で計算</option></select></label>
+
+<label>攻撃/特攻 種族値<input id="atkBase" type="number" placeholder="例：145"></label>
+<label>攻撃/特攻 育成ポイント<input id="atkPoint" type="number" value="0" min="0" max="66"><span>チャンピオンズ式。0〜66想定。</span></label>
+<label>性格補正<select id="atkNature"><option value="1">補正なし</option><option value="1.1">上昇補正</option><option value="0.9">下降補正</option></select></label>
+
+<label>攻撃ランク<select id="atkStage"></select></label>
+<label>攻撃側補正<input id="atkMod" type="number" step="0.01" value="1"><span>ハチマキ/メガネ1.5、珠1.3など。</span></label>
+<label>攻撃側能力デバフ無視<select id="ignoreAtkDrop"><option value="no">しない</option><option value="yes">急所などで下降無視</option></select></label>
+</div>
+</section>
+
+<section class="card">
+<h2>2. 技</h2>
+<div class="grid">
+<label>技名<input id="moveName" placeholder="例：インファイト"></label>
+<label>威力<input id="power" type="number" placeholder="例：120"></label>
+<label>分類<select id="category"><option>物理</option><option>特殊</option></select></label>
+
+<label>技タイプ<select id="moveType"></select></label>
+<label>範囲技補正<select id="spread"><option value="1">単体/補正なし</option><option value="0.75">ダブル範囲技0.75</option></select></label>
+<label>その他技補正<input id="moveMod" type="number" step="0.01" value="1"><span>天候/フィールド/特性など。</span></label>
+</div>
+</section>
+
+<section class="card">
+<h2>3. 防御側</h2>
+<div class="grid">
+<label>防御側名<input id="defName" placeholder="例：ガオガエン"></label>
+<label>防御側タイプ1<select id="defType1"></select></label>
+<label>防御側タイプ2<select id="defType2"></select></label>
+
+<label>HP種族値<input id="hpBase" type="number" placeholder="例：95"></label>
+<label>HP育成ポイント<input id="hpPoint" type="number" value="0" min="0" max="66"></label>
+<label>現在HP割合<input id="hpPercent" type="number" value="100"></label>
+
+<label>防御/特防 種族値<input id="defBase" type="number" placeholder="例：90"></label>
+<label>防御/特防 育成ポイント<input id="defPoint" type="number" value="0" min="0" max="66"></label>
+<label>性格補正<select id="defNature"><option value="1">補正なし</option><option value="1.1">上昇補正</option><option value="0.9">下降補正</option></select></label>
+
+<label>防御ランク<select id="defStage"></select></label>
+<label>防御側補正<input id="defMod" type="number" step="0.01" value="1"><span>壁0.5/ダブル壁0.66/チョッキ1.5など。</span></label>
+<label>防御側上昇無視<select id="ignoreDefBoost"><option value="no">しない</option><option value="yes">急所などで上昇無視</option></select></label>
+
+<label>急所<select id="critical"><option value="1">なし</option><option value="1.5">あり 1.5</option></select></label>
+<label>固定最終補正<input id="finalMod" type="number" step="0.01" value="1"></label>
+<label>育成ポイント合計メモ<input id="pointMemo" readonly></label>
+</div>
+<button id="calc" class="primary">ダメージ計算する</button>
+</section>
+
+<section class="card">
+<h2>4. 結果</h2>
+<div id="resultBox" class="result neutral"><div class="signal">—</div><div><h3>未計算</h3><p>数値を入れて計算してクレメンス。</p></div></div>
+<div class="metrics">
+<div class="metric"><span>攻撃実数値</span><b id="mAtk">-</b></div>
+<div class="metric"><span>防御実数値</span><b id="mDef">-</b></div>
+<div class="metric"><span>防御側HP</span><b id="mHp">-</b></div>
+<div class="metric"><span>タイプ相性</span><b id="mEff">-</b></div>
+</div>
+<div id="damageText" class="item">ここにダメージ幅が出ます。</div>
+<div class="bar"><div id="damageBar" class="fill" style="width:0%"></div></div>
+<div id="advice" class="advice"></div>
+<div class="row"><button id="save" class="secondary">履歴に保存</button><button id="reset" class="danger">入力リセット</button><button id="exportCsv" class="secondary">CSV出力</button><button id="clearHistory" class="danger">履歴削除</button></div>
+<div id="historyList"></div>
+</section>
+
+<section class="card">
+<h2>注意</h2>
+<p>この版はチャンピオンズ仕様として、個体値欄を廃止し、従来の252努力値ではなく「育成ポイント0〜66」を使う形にしています。育成ポイントの実数値反映は「直接加算」方式で計算しています。ゲーム内の最終的な丸めや特殊仕様が判明した場合は更新してください。</p>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const TYPES=["なし","ノーマル","ほのお","みず","でんき","くさ","こおり","かくとう","どく","じめん","ひこう","エスパー","むし","いわ","ゴースト","ドラゴン","あく","はがね","フェアリー"];
+const C={"ノーマル":{"いわ":.5,"ゴースト":0,"はがね":.5},"ほのお":{"ほのお":.5,"みず":.5,"くさ":2,"こおり":2,"むし":2,"いわ":.5,"ドラゴン":.5,"はがね":2},"みず":{"ほのお":2,"みず":.5,"くさ":.5,"じめん":2,"いわ":2,"ドラゴン":.5},"でんき":{"みず":2,"でんき":.5,"くさ":.5,"じめん":0,"ひこう":2,"ドラゴン":.5},"くさ":{"ほのお":.5,"みず":2,"くさ":.5,"どく":.5,"じめん":2,"ひこう":.5,"むし":.5,"いわ":2,"ドラゴン":.5,"はがね":.5},"こおり":{"ほのお":.5,"みず":.5,"くさ":2,"こおり":.5,"じめん":2,"ひこう":2,"ドラゴン":2,"はがね":.5},"かくとう":{"ノーマル":2,"こおり":2,"どく":.5,"ひこう":.5,"エスパー":.5,"むし":.5,"いわ":2,"ゴースト":0,"あく":2,"はがね":2,"フェアリー":.5},"どく":{"くさ":2,"どく":.5,"じめん":.5,"いわ":.5,"ゴースト":.5,"はがね":0,"フェアリー":2},"じめん":{"ほのお":2,"でんき":2,"くさ":.5,"どく":2,"ひこう":0,"むし":.5,"いわ":2,"はがね":2},"ひこう":{"でんき":.5,"くさ":2,"かくとう":2,"むし":2,"いわ":.5,"はがね":.5},"エスパー":{"かくとう":2,"どく":2,"エスパー":.5,"あく":0,"はがね":.5},"むし":{"ほのお":.5,"くさ":2,"かくとう":.5,"どく":.5,"ひこう":.5,"エスパー":2,"ゴースト":.5,"あく":2,"はがね":.5,"フェアリー":.5},"いわ":{"ほのお":2,"こおり":2,"かくとう":.5,"じめん":.5,"ひこう":2,"むし":2,"はがね":.5},"ゴースト":{"ノーマル":0,"エスパー":2,"ゴースト":2,"あく":.5},"ドラゴン":{"ドラゴン":2,"はがね":.5,"フェアリー":0},"あく":{"かくとう":.5,"エスパー":2,"ゴースト":2,"あく":.5,"フェアリー":.5},"はがね":{"ほのお":.5,"みず":.5,"でんき":.5,"こおり":2,"いわ":2,"はがね":.5,"フェアリー":2},"フェアリー":{"ほのお":.5,"かくとう":2,"どく":.5,"ドラゴン":2,"あく":2,"はがね":.5}};
+["atkType1","atkType2","moveType","defType1","defType2"].forEach(id=>TYPES.forEach(t=>{let o=document.createElement("option");o.value=t;o.textContent=t;$(id).appendChild(o)}));$("atkType2").value="なし";$("defType2").value="なし";
+["atkStage","defStage"].forEach(id=>{for(let i=-6;i<=6;i++){let o=document.createElement("option");o.value=i;o.textContent=i>0?"+"+i:""+i;$(id).appendChild(o)}$(id).value=0});
+function n(id){return Number($(id).value||0)}function v(id){return $(id).value}function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function statBaseOther(base,level,nature,point){return Math.floor((Math.floor((2*base*level)/100)+5+point)*nature)}
+function statBaseHp(base,level,point){return Math.floor((2*base*level)/100)+level+10+point}
+function stageMod(stage){stage=Number(stage);return stage>=0?(2+stage)/2:2/(2-stage)}
+function eff(move,t1,t2){let e=1;[t1,t2].forEach(t=>{if(t&&t!="なし")e*=((C[move]||{})[t]??1)});return e}
+function stab(move){return (move==v("atkType1")||move==v("atkType2"))?1.5:1}
+function updatePointMemo(){const total=n("atkPoint")+n("hpPoint")+n("defPoint");$("pointMemo").value=total+" / 66（表示中3項目のみ）"}
+["atkPoint","hpPoint","defPoint"].forEach(id=>$(id).addEventListener("input",updatePointMemo));updatePointMemo();
+function calc(){
+ let level=n("level")||50,power=n("power")||0;
+ let atkStage=Number(v("atkStage")),defStage=Number(v("defStage"));
+ if(v("ignoreAtkDrop")==="yes"&&atkStage<0) atkStage=0;
+ if(v("ignoreDefBoost")==="yes"&&defStage>0) defStage=0;
+ let atkRaw=statBaseOther(n("atkBase"),level,Number(v("atkNature")),n("atkPoint"));
+ let defRaw=statBaseOther(n("defBase"),level,Number(v("defNature")),n("defPoint"));
+ let atk=Math.floor(atkRaw*stageMod(atkStage)*(n("atkMod")||1));
+ let def=Math.max(1,Math.floor(defRaw*stageMod(defStage)*(n("defMod")||1)));
+ let hp=statBaseHp(n("hpBase"),level,n("hpPoint"));
+ let currentHp=Math.max(1,Math.floor(hp*(n("hpPercent")||100)/100));
+ let typeEff=eff(v("moveType"),v("defType1"),v("defType2"));
+ let st=stab(v("moveType"));
+ let crit=Number(v("critical"));
+ let spread=Number(v("spread"));
+ let mod=(n("moveMod")||1)*(n("finalMod")||1);
+ let base=Math.floor(Math.floor(Math.floor((Math.floor((2*level)/5)+2)*power*atk/def)/50)+2);
+ let ds=[];
+ for(let r=85;r<=100;r++){
+   let d=base;
+   d=Math.floor(d*crit); d=Math.floor(d*spread); d=Math.floor(d*st); d=Math.floor(d*typeEff); d=Math.floor(d*mod); d=Math.floor(d*r/100);
+   ds.push(Math.max(0,d));
+ }
+ let min=Math.min(...ds),max=Math.max(...ds),minp=min/currentHp*100,maxp=max/currentHp*100,ko=Math.round(ds.filter(d=>d>=currentHp).length/16*100);
+ let color="red",mark="🔴",title="耐えられる",simple="確定圏外。";
+ if(min>=currentHp){color="green";mark="🟢";title="確定1発";simple="最低乱数でも倒せる。"}
+ else if(max>=currentHp){color="yellow";mark="🟡";title="乱数1発 "+ko+"%";simple="乱数次第で倒せる。"}
+ else if(min*2>=currentHp){color="green";mark="🟢";title="確定2発";simple="2回当てれば倒せる。"}
+ else if(max*2>=currentHp){color="yellow";mark="🟡";title="乱数2発";simple="2発圏内の可能性あり。"}
+ else{color="red";mark="🔴";title="受けられる";simple="突破は厳しめ。"}
+ $("resultBox").className="result "+color;
+ $("resultBox").innerHTML=`<div class="signal">${mark}</div><div><h3>${title}</h3><p>${simple}</p></div>`;
+ $("mAtk").textContent=atk;$("mDef").textContent=def;$("mHp").textContent=currentHp;$("mEff").textContent=typeEff+"倍";
+ $("damageText").innerHTML=`<b>${v("atkName")||"攻撃側"} の ${v("moveName")||"技"} → ${v("defName")||"防御側"}</b><br>ダメージ：${min}〜${max}<br>割合：${minp.toFixed(1)}%〜${maxp.toFixed(1)}%<br>乱数：${ds.join(", ")}<br>1発KO率：${ko}%`;
+ $("damageBar").style.width=clamp(maxp,0,100)+"%";
+ let adv=[];
+ if(typeEff===0)adv.push("タイプ相性で無効。");
+ if(typeEff>=2)adv.push("抜群。耐久調整ライン確認に使える。");
+ if(st>1)adv.push("タイプ一致補正あり。");
+ if(v("format")==="double"&&Number(v("spread"))===1)adv.push("ダブルの範囲技なら0.75補正を忘れずに。");
+ if(v("mega")==="mega")adv.push("メガ進化後種族値として計算中。");
+ adv.push("チャンピオンズ仕様：個体値なし、育成ポイント入力方式。");
+ adv.push("壁・天候・フィールド・特性・持ち物は補正欄で調整。");
+ $("advice").innerHTML=adv.map(x=>`<div class="item">${x}</div>`).join("");
+ window.last={time:new Date().toLocaleString("ja-JP"),atk:v("atkName"),move:v("moveName"),def:v("defName"),min,max,minPct:minp.toFixed(1),maxPct:maxp.toFixed(1),koChance:ko,title,color,typeEff,format:v("format")};
+}
+$("calc").onclick=calc;
+$("reset").onclick=()=>document.querySelectorAll("input").forEach(x=>{if(!["level","atkPoint","hpPoint","defPoint","atkMod","defMod","moveMod","finalMod","hpPercent"].includes(x.id))x.value=""});
+function hist(){return JSON.parse(localStorage.getItem("pokeChampTrueHistory")||"[]")}
+function saveHist(h){localStorage.setItem("pokeChampTrueHistory",JSON.stringify(h))}
+$("save").onclick=()=>{if(!window.last)calc();let h=hist();h.push(window.last);saveHist(h);renderHistory();alert("保存したで")}
+function renderHistory(){let h=hist();if(!h.length){$("historyList").innerHTML='<p class="muted">履歴なし。</p>';return}$("historyList").innerHTML=h.slice().reverse().map(x=>`<div class="historyItem"><span class="tag ${x.color}">${x.title}</span><b>${x.time} ${x.atk||"攻撃側"} ${x.move||"技"} → ${x.def||"防御側"}</b><div class="muted">${x.min}〜${x.max} (${x.minPct}%〜${x.maxPct}%) / 1発KO率:${x.koChance}% / 相性:${x.typeEff}倍 / ${x.format}</div></div>`).join("")}
+$("clearHistory").onclick=()=>{if(confirm("履歴を削除しますか？")){localStorage.removeItem("pokeChampTrueHistory");renderHistory()}}
+$("exportCsv").onclick=()=>{let h=hist();if(!h.length){alert("履歴なし");return}let rows=[["time","attacker","move","defender","min","max","minPct","maxPct","koChance","result","effectiveness","format"],...h.map(x=>[x.time,x.atk,x.move,x.def,x.min,x.max,x.minPct,x.maxPct,x.koChance,x.title,x.typeEff,x.format])];let csv=rows.map(r=>r.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\n");let blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="pokemon_champions_damage_history.csv";a.click();URL.revokeObjectURL(url)}
+renderHistory();
+</script>
+</body>
+</html>
